@@ -1,4 +1,5 @@
 /target/
+/dist/
 
 # Notas de trabajo del proyecto (decisiones, rutas y estado locales): no se publican.
 CLAUDE.md

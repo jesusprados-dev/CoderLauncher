@@ -32,7 +32,18 @@ VS Code está probado. Cursor, Windsurf y VSCodium se detectan pero aún no est�
 
 ## Instalación
 
-Todavía no hay versión empaquetada, así que hay que compilarlo. Hace falta Windows, [Rust](https://rustup.rs) y las Build Tools de Visual Studio con «Desarrollo para el escritorio con C++». Se ha compilado y usado en Windows 11.
+1. Descarga `CoderLauncher.exe` de la [última versión](https://github.com/jesusprados-dev/CoderLauncher/releases/latest).
+2. Déjalo en una carpeta donde pueda quedarse, por ejemplo `%LOCALAPPDATA%\Programs\CoderLauncher\`, y ejecútalo.
+3. Elige la carpeta donde tienes tus proyectos.
+4. Para tenerlo siempre a mano, activa **Iniciar con Windows** en Preferencias, dentro de los ajustes (la rueda).
+
+El ejecutable no está firmado, así que Windows SmartScreen puede avisar la primera vez: pulsa **Más información** y luego **Ejecutar de todas formas**. Cada versión indica el SHA-256 del archivo.
+
+Se ha compilado y usado en Windows 11.
+
+### Compilarlo
+
+Hace falta [Rust](https://rustup.rs) y las Build Tools de Visual Studio con «Desarrollo para el escritorio con C++».
 
 ```powershell
 git clone https://github.com/jesusprados-dev/CoderLauncher.git
@@ -40,7 +51,7 @@ cd CoderLauncher
 cargo build --release
 ```
 
-Copia `target\release\coderlauncher.exe` donde quieras y ejecútalo. La primera vez pregunta en qué carpeta están tus proyectos. Activa **Iniciar con Windows** en Preferencias, dentro de los ajustes (la rueda).
+El ejecutable queda en `target\release\coderlauncher.exe`.
 
 ## Uso
 
