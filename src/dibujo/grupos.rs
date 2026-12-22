@@ -21,29 +21,35 @@ pub(super) fn grupos(app: &mut App, ui: &mut egui::Ui, acciones: &mut Vec<Accion
 
     for (g, (grupo, zona)) in app.grupos.iter().zip(zonas).enumerate() {
         let zona = zona.translate(todo.min.to_vec2());
+        // Cada grupo es un panel teñido con el color de su etiqueta.
+        let t = tema();
+        let tinte = color(&grupo.color);
+        let fuerza = if t.claro { 0.08 } else { 0.06 };
+        let mut panel = t.fondo.lerp_to_gamma(tinte, fuerza);
+        let mut canto = t.fondo.lerp_to_gamma(tinte, 0.15);
         if let Some(rel) = &app.arrastrando
             && puntero.is_some_and(|p| zona.contains(p))
         {
-            pintor.rect(
-                zona.shrink(1.0),
-                CornerRadius::same(10),
-                tema().destino,
-                Stroke::new(1.0, tema().acento),
-                StrokeKind::Inside,
-            );
+            panel = t.fondo.lerp_to_gamma(tinte, 2.2 * fuerza);
+            canto = tinte;
             if !ui.input(|i| i.pointer.primary_down()) {
                 acciones.push(Accion::Soltar(rel.clone(), grupo.id.clone()));
             }
         }
+        pintor.rect(
+            zona.shrink(3.0),
+            CornerRadius::same(12),
+            panel,
+            Stroke::new(1.0, canto),
+            StrokeKind::Inside,
+        );
         let dentro = zona.shrink(ZONA);
-        let punto = Rect::from_min_size(dentro.min + vec2(4.0, 9.0), vec2(9.0, 9.0));
-        pintor.rect_filled(punto, CornerRadius::same(3), color(&grupo.color));
         let ancho = match app.medidas.forma {
             Forma::Filas => CABECERA_FILA - 8.0,
             _ => dentro.width(),
         };
-        let y = punto.center().y;
-        let inicio = punto.right() + 7.0;
+        let y = dentro.top() + 13.5;
+        let inicio = dentro.left() + 6.0;
         let mut fin = dentro.left() + ancho;
 
         if app.ajustes {
@@ -71,16 +77,10 @@ pub(super) fn grupos(app: &mut App, ui: &mut egui::Ui, acciones: &mut Vec<Accion
                 }
             }
             if let Some(id) = &grupo.id {
-                // Un círculo grande, y el cuadrado de la izquierda, abren la paleta.
                 let circulo = Rect::from_center_size(pos2(fin - 11.0, y), vec2(22.0, 22.0));
                 let resp = ui.interact(circulo, ui.scope_id().with(("color", g)), Sense::click());
-                let marca = ui.interact(
-                    punto.expand(6.0),
-                    ui.scope_id().with(("marca", g)),
-                    Sense::click(),
-                );
                 if resp.hovered() {
-                    pintor.circle_filled(circulo.center(), 11.0, Color32::from_white_alpha(31));
+                    pintor.circle_filled(circulo.center(), 11.0, t.texto.gamma_multiply(0.12));
                 }
                 pintor.circle_filled(circulo.center(), 6.5, color(&grupo.color));
                 pintor.circle_stroke(circulo.center(), 8.5, Stroke::new(1.0, tema().boton));
@@ -88,27 +88,11 @@ pub(super) fn grupos(app: &mut App, ui: &mut egui::Ui, acciones: &mut Vec<Accion
                 let resp = resp
                     .on_hover_cursor(egui::CursorIcon::PointingHand)
                     .on_hover_text(app.t.elegir_color);
-                if resp.clicked()
-                    || marca
-                        .on_hover_cursor(egui::CursorIcon::PointingHand)
-                        .clicked()
-                {
+                if resp.clicked() {
                     acciones.push(Accion::Color(id.clone(), circulo.center_bottom()));
                 }
             }
         }
-
-        // Una línea del color de la etiqueta bajo la cabecera.
-        let linea = dentro.top() + CABECERA - 4.0;
-        pintor.hline(
-            dentro.left() + 4.0..=dentro.left() + ancho - 4.0,
-            if app.medidas.forma == Forma::Filas {
-                y + 14.0
-            } else {
-                linea
-            },
-            Stroke::new(1.0, color(&grupo.color).gamma_multiply(0.45)),
-        );
 
         let sitio = Rect::from_min_max(pos2(inicio, y - 10.0), pos2(fin - 4.0, y + 10.0));
         match (&mut app.editando, &grupo.id) {
@@ -121,7 +105,7 @@ pub(super) fn grupos(app: &mut App, ui: &mut egui::Ui, acciones: &mut Vec<Accion
                             .frame(egui::Frame::NONE)
                             .char_limit(30)
                             .font(FontId::proportional(12.5))
-                            .text_color(color(&grupo.color))
+                            .text_color(tema().texto)
                             .desired_width(sitio.width()),
                     )
                 });
@@ -197,23 +181,27 @@ pub(super) fn grupos(app: &mut App, ui: &mut egui::Ui, acciones: &mut Vec<Accion
                     &ficha.proyecto.nombre,
                 )
             });
-            let t = tema();
+            // Las tarjetas son del mismo color que su panel, algo más claras.
+            let claridad = if t.claro { 0.8 } else { 0.045 };
+            let base = panel.lerp_to_gamma(Color32::WHITE, claridad);
             // Un oculto no se rellena: se distingue sin perder legibilidad.
             let reposo = if ficha.oculto {
-                (t.fondo, t.raya)
-            } else if t.claro {
-                (t.tarjeta, t.raya)
+                (panel, panel.lerp_to_gamma(tinte, 0.25))
             } else {
-                (t.tarjeta, t.tarjeta)
+                (base, base)
             };
             let id = ui.scope_id().with((g, i, "luz"));
             let encima = ui.ctx().animate_bool_with_time(id, resp.hovered(), SUAVE);
             let (relleno, borde) = if elegida {
-                (t.elegida, t.acento)
+                (base.lerp_to_gamma(tinte, 0.3), tinte)
             } else {
                 (
-                    reposo.0.lerp_to_gamma(t.tarjeta_encima, encima),
-                    reposo.1.lerp_to_gamma(t.borde_encima, encima),
+                    reposo
+                        .0
+                        .lerp_to_gamma(base.lerp_to_gamma(tinte, 0.12), encima),
+                    reposo
+                        .1
+                        .lerp_to_gamma(base.lerp_to_gamma(tinte, 0.45), encima),
                 )
             };
             pintor.rect(

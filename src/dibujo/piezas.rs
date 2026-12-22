@@ -17,7 +17,7 @@ pub(super) const CABECERA: f32 = 32.0;
 pub(super) const TARJETA_ALTO: f32 = 36.0;
 pub(super) const PASO: f32 = TARJETA_ALTO + 3.0;
 /// Margen y relleno de cada grupo, a cada lado.
-pub(super) const ZONA: f32 = 4.0;
+pub(super) const ZONA: f32 = 9.0;
 pub(super) const CABECERA_FILA: f32 = 168.0;
 pub(super) const ANCHO_EN_FILA: f32 = 196.0;
 /// Fundido al aparecer.
