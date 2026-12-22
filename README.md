@@ -17,10 +17,14 @@ If you jump between many projects, finding the folder is the slow part. CoderLau
 - **Made for the mouse and the keyboard.** Click a card, or type and press Enter.
 - **Your labels, your colours.** Create them by hand, or from your folders in one click, then drag projects around.
 - **Columns or rows**, and you can hide what you do not need.
+- **Light and dark**, following Windows and its accent colour.
 - **Stays out of the way.** It lives in the tray and closes when you click elsewhere.
-- **Light.** A single executable of about 7 MB, written in Rust. No account, no telemetry, no network.
+- **Fast.** It appears in a few milliseconds and uses no CPU while idle.
+- **Small.** A single executable of about 8 MB, written in Rust. No account, no telemetry, no network.
 
 ![Settings, with the colour palette open](docs/settings.png)
+
+![Light theme, with the preferences panel](docs/light.png)
 
 ## Editors
 
@@ -36,13 +40,13 @@ cd CoderLauncher
 cargo build --release
 ```
 
-Copy `target\release\coderlauncher.exe` wherever you like and run it. The first time it asks for the folder that holds your projects. Turn on **Start with Windows** in the settings (the gear icon).
+Copy `target\release\coderlauncher.exe` wherever you like and run it. The first time it asks for the folder that holds your projects. Turn on **Start with Windows** under Preferences, inside the settings (the gear icon).
 
 ## Use
 
 | Action | How |
 |---|---|
-| Show or hide | Ctrl+Alt+Space (can be changed in the settings) |
+| Show or hide | Ctrl+Alt+Space (change it in Preferences, inside the settings) |
 | Search | Just type |
 | Move | Arrow keys |
 | Open | Click, or Enter |
@@ -64,7 +68,11 @@ Settings and data live in `%APPDATA%\CoderLauncher\`. Most things are changed fr
 | `codigo` | Full path to an editor executable | auto |
 | `idioma` | `en` or `es` | Windows language |
 | `atajo` | Global shortcut | `Ctrl+Alt+Space` |
+| `tema` | `light` or `dark` | follows Windows |
+| `acento` | Colour of the selection, as `#RRGGBB` | Windows accent |
 | `maximizar` | Open the editor maximised on the current screen | `true` |
+
+Folders named `node_modules`, `target`, `vendor`, `venv` and `__pycache__` are not searched.
 
 The key names are in Spanish, the language this project started in.
 

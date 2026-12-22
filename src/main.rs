@@ -17,7 +17,7 @@ mod sistema;
 mod textos;
 
 use std::path::PathBuf;
-use std::sync::mpsc::Receiver;
+use std::sync::mpsc::{Receiver, Sender};
 use std::time::{Duration, Instant};
 
 use coderlauncher::datos::{self, Datos};
@@ -33,6 +33,8 @@ enum Aviso {
     Alternar,
     Mostrar,
     Salir,
+    /// Ha terminado un escaneo.
+    Proyectos(Vec<Proyecto>),
 }
 
 /// El nombre de etiqueta que se está escribiendo.
@@ -46,6 +48,16 @@ struct Edicion {
 struct App {
     ventana: HWND,
     avisos: Receiver<Aviso>,
+    envio: Sender<Aviso>,
+    ctx: egui::Context,
+    /// La que estaba delante antes: ahí vuelve el foco al cerrar.
+    previa: HWND,
+    /// Ya se ha pintado lo nuevo: en la siguiente pasada se destapa.
+    destapar: bool,
+    /// Hay un escaneo en marcha.
+    escaneando: bool,
+    /// Panel de preferencias abierto.
+    preferencias: bool,
     visible: bool,
     /// Falta traerla al frente en cuanto esté a la vista.
     pedir_foco: bool,
@@ -94,6 +106,9 @@ impl eframe::App for App {
     }
 
     fn logic(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
+        if std::mem::take(&mut self.destapar) {
+            sistema::tapar(self.ventana, false);
+        }
         while let Ok(aviso) = self.avisos.try_recv() {
             match aviso {
                 // Mientras se elige atajo, pulsar el actual no la cierra.
@@ -101,10 +116,19 @@ impl eframe::App for App {
                 Aviso::Alternar if self.visible => self.ocultar(ctx),
                 Aviso::Alternar | Aviso::Mostrar => self.mostrar(ctx),
                 Aviso::Salir => ctx.send_viewport_cmd(ViewportCommand::Close),
+                Aviso::Proyectos(lista) => self.llegan(lista),
             }
         }
 
         if !self.visible {
+            // Al arrancar en silencio, eframe activa la ventana (tapada): se devuelve el foco.
+            if sistema::esta_delante(self.ventana) && !self.previa.is_null() {
+                sistema::traer_delante(std::mem::replace(&mut self.previa, std::ptr::null_mut()));
+            }
+            return;
+        }
+        if self.destapar {
+            ctx.request_repaint();
             return;
         }
         if sistema::esta_delante(self.ventana) {
@@ -120,14 +144,9 @@ impl eframe::App for App {
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, _: &mut eframe::Frame) {
-        if self.primer_fotograma {
-            self.primer_fotograma = false;
-            // eframe enseña la ventana tras el primer fotograma: si hay que
-            // arrancar oculta, se deja en blanco y se oculta después.
+        if std::mem::take(&mut self.primer_fotograma) {
+            // Una segunda pasada: la primera es la que hace que eframe enseñe la ventana.
             ui.ctx().request_repaint();
-            if !self.visible {
-                ui.ctx().send_viewport_cmd(ViewportCommand::Visible(false));
-            }
         }
         if self.visible {
             dibujo::pintar(self, ui);

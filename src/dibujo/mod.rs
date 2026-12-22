@@ -7,8 +7,10 @@ mod medidas;
 mod paleta;
 mod piezas;
 mod teclado;
+mod tema;
 
 pub use medidas::Medidas;
+pub use tema::{Tema, usar};
 
 use eframe::egui::{
     self, Align2, Color32, CornerRadius, Id, Pos2, Rect, Sense, Stroke, StrokeKind,
@@ -17,6 +19,7 @@ use eframe::egui::{
 
 use crate::App;
 use piezas::*;
+use tema::tema;
 
 /// Lo que se ha pedido con el ratón: se aplica al acabar de pintar.
 pub(super) enum Accion {
@@ -60,14 +63,14 @@ pub fn pintar(app: &mut App, ui: &mut egui::Ui) {
         offset: [0, 0],
         blur: 22,
         spread: 2,
-        color: Color32::from_black_alpha(165),
+        color: Color32::from_black_alpha(tema().sombra),
     };
     pintor.add(sombra.as_shape(marco, esquinas));
     pintor.rect(
         marco,
         esquinas,
-        FONDO,
-        Stroke::new(1.0, BORDE),
+        tema().fondo,
+        Stroke::new(1.0, tema().borde),
         StrokeKind::Inside,
     );
 
@@ -90,7 +93,11 @@ pub fn pintar(app: &mut App, ui: &mut egui::Ui) {
 
     let barra = Rect::from_min_size(marco.min, vec2(marco.width(), BARRA));
     barra::barra_superior(app, ui, barra, buscador);
-    pintor.hline(marco.x_range(), barra.bottom(), Stroke::new(1.0, RAYA));
+    pintor.hline(
+        marco.x_range(),
+        barra.bottom(),
+        Stroke::new(1.0, tema().raya),
+    );
 
     let mut arriba = barra.bottom() + 1.0;
     if app.ajustes {
@@ -118,7 +125,7 @@ pub fn pintar(app: &mut App, ui: &mut egui::Ui) {
             Align2::CENTER_CENTER,
             aviso,
             14.0,
-            SECUNDARIO,
+            tema().secundario,
             lista.width(),
         );
     }
@@ -132,10 +139,12 @@ pub fn pintar(app: &mut App, ui: &mut egui::Ui) {
 
     if app.ajustes {
         ajustes::pie(app, &pintor, marco);
-        ajustes::preferencias(app, ui, marco);
     }
     grupos::arrastre(app, &ctx, ui);
     paleta::pintar(app, ui, marco);
+    if app.ajustes {
+        ajustes::preferencias(app, ui, marco);
+    }
 
     for accion in acciones {
         match accion {

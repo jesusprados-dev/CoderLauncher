@@ -63,7 +63,9 @@ pub(super) fn teclado(app: &mut App, ctx: &egui::Context, buscador: Id) {
         }
     }
     if esc {
-        if app.eligiendo.take().is_some() {
+        if app.preferencias {
+            app.preferencias = false;
+        } else if app.eligiendo.take().is_some() {
         } else if !app.texto.is_empty() {
             app.texto.clear();
             app.filtrar(None);

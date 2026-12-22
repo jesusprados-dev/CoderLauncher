@@ -7,7 +7,7 @@ license = "MIT"
 repository = "https://github.com/jesusprados-dev/CoderLauncher"
 
 [dependencies]
-eframe = { version = "0.38.1", default-features = false, features = ["default_fonts", "glow"] }
+eframe = { version = "0.38.1", default-features = false, features = ["accesskit", "default_fonts", "glow"] }
 global-hotkey = "0.11.0"
 raw-window-handle = "0.6"
 rfd = "0.18.0"
@@ -15,7 +15,7 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tray-icon = "0.28.0"
 unicode-normalization = "0.1.26"
-windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Globalization", "Win32_Security", "Win32_Graphics_Gdi", "Win32_UI_HiDpi", "Win32_UI_WindowsAndMessaging", "Win32_UI_Accessibility", "Win32_System_Threading", "Win32_System_Registry", "Win32_System_SystemInformation"] }
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Globalization", "Win32_Security", "Win32_Graphics_Dwm", "Win32_Graphics_Gdi", "Win32_UI_HiDpi", "Win32_UI_WindowsAndMessaging", "Win32_UI_Accessibility", "Win32_System_Threading", "Win32_System_Registry", "Win32_System_SystemInformation"] }
 winit = { version = "0.30.13", default-features = false, features = ["rwh_06"] }
 
 [profile.release]

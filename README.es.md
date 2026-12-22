@@ -17,10 +17,14 @@ Si saltas entre muchos proyectos, lo lento es encontrar la carpeta. CoderLaunche
 - **Con ratón o con teclado.** Clic en una tarjeta, o escribe y pulsa Intro.
 - **Tus etiquetas y tus colores.** Créalas a mano, o desde tus carpetas con un clic, y arrastra los proyectos.
 - **Columnas o filas**, y puedes ocultar lo que no quieras ver.
+- **Claro y oscuro**, según Windows y con su color de acento.
 - **No estorba.** Vive en la bandeja y se cierra al hacer clic fuera.
-- **Ligero.** Un solo ejecutable de unos 7 MB, escrito en Rust. Sin cuenta, sin telemetría y sin conexión.
+- **Rápido.** Aparece en unos milisegundos y en reposo no gasta CPU.
+- **Pequeño.** Un solo ejecutable de unos 8 MB, escrito en Rust. Sin cuenta, sin telemetría y sin conexión.
 
 ![Ajustes, con la paleta de colores abierta](docs/settings.png)
+
+![Tema claro, con el panel de preferencias](docs/light.png)
 
 ## Editores
 
@@ -36,13 +40,13 @@ cd CoderLauncher
 cargo build --release
 ```
 
-Copia `target\release\coderlauncher.exe` donde quieras y ejecútalo. La primera vez pregunta en qué carpeta están tus proyectos. Activa **Iniciar con Windows** en los ajustes (la rueda).
+Copia `target\release\coderlauncher.exe` donde quieras y ejecútalo. La primera vez pregunta en qué carpeta están tus proyectos. Activa **Iniciar con Windows** en Preferencias, dentro de los ajustes (la rueda).
 
 ## Uso
 
 | Acción | Cómo |
 |---|---|
-| Mostrar u ocultar | Ctrl+Alt+Espacio (se cambia en los ajustes) |
+| Mostrar u ocultar | Ctrl+Alt+Espacio (se cambia en Preferencias, dentro de los ajustes) |
 | Buscar | Escribe |
 | Moverse | Flechas |
 | Abrir | Clic o Intro |
@@ -64,7 +68,11 @@ Los ajustes y datos están en `%APPDATA%\CoderLauncher\`. Casi todo se cambia de
 | `codigo` | Ruta a un ejecutable de editor | automática |
 | `idioma` | `es` o `en` | el de Windows |
 | `atajo` | Atajo global | `Ctrl+Alt+Space` |
+| `tema` | `light` (claro) o `dark` (oscuro) | el de Windows |
+| `acento` | Color de lo seleccionado, como `#RRGGBB` | el de Windows |
 | `maximizar` | Abrir el editor maximizado en la pantalla actual | `true` |
+
+Las carpetas `node_modules`, `target`, `vendor`, `venv` y `__pycache__` no se recorren.
 
 ## Desinstalar
 

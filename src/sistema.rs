@@ -6,11 +6,13 @@ use windows_sys::Win32::Foundation::{
     ERROR_ALREADY_EXISTS, ERROR_SUCCESS, GetLastError, HANDLE, HWND, POINT, RECT, SYSTEMTIME,
     WAIT_OBJECT_0,
 };
+use windows_sys::Win32::Graphics::Dwm::{DWMWA_CLOAK, DwmSetWindowAttribute};
 use windows_sys::Win32::Graphics::Gdi::{
     GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromPoint,
 };
 use windows_sys::Win32::System::Registry::{
-    HKEY_CURRENT_USER, REG_SZ, RRF_RT_REG_SZ, RegDeleteKeyValueW, RegGetValueW, RegSetKeyValueW,
+    HKEY_CURRENT_USER, REG_SZ, RRF_RT_REG_DWORD, RRF_RT_REG_SZ, RegDeleteKeyValueW, RegGetValueW,
+    RegSetKeyValueW,
 };
 use windows_sys::Win32::System::SystemInformation::GetLocalTime;
 use windows_sys::Win32::System::Threading::{
@@ -117,6 +119,51 @@ pub fn centrar(h: HWND, tamano: [f32; 2], punto: POINT) {
     mover();
     poner(h, 0, 0, w, a, SWP_NOMOVE);
     mover();
+}
+
+/// Tapa o destapa la ventana. Tapada no se ve ni recibe el ratón, pero Windows la
+/// sigue dando por visible: así reacciona al instante y aparece ya pintada.
+pub fn tapar(h: HWND, tapada: bool) {
+    let valor = i32::from(tapada);
+    unsafe {
+        DwmSetWindowAttribute(h, DWMWA_CLOAK as u32, (&raw const valor).cast(), 4);
+    }
+}
+
+/// La ventana que está delante ahora.
+pub fn delante() -> HWND {
+    unsafe { GetForegroundWindow() }
+}
+
+fn numero_del_registro(clave: &str, valor: &str) -> Option<u32> {
+    let mut dato = 0u32;
+    let mut largo = 4u32;
+    let resultado = unsafe {
+        RegGetValueW(
+            HKEY_CURRENT_USER,
+            ancho(clave).as_ptr(),
+            ancho(valor).as_ptr(),
+            RRF_RT_REG_DWORD,
+            null_mut(),
+            (&raw mut dato).cast(),
+            &mut largo,
+        )
+    };
+    (resultado == ERROR_SUCCESS).then_some(dato)
+}
+
+/// Si Windows usa el tema claro en las aplicaciones.
+pub fn windows_claro() -> bool {
+    let clave = r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
+    numero_del_registro(clave, "AppsUseLightTheme") == Some(1)
+}
+
+/// El color de acento elegido en Windows, como rojo, verde y azul.
+pub fn acento_de_windows() -> Option<[u8; 3]> {
+    let guardado = numero_del_registro(r"Software\Microsoft\Windows\DWM", "AccentColor")?;
+    // Se guarda como 0xAABBGGRR.
+    let [r, g, b, _] = guardado.to_le_bytes();
+    Some([r, g, b])
 }
 
 pub fn esta_delante(h: HWND) -> bool {

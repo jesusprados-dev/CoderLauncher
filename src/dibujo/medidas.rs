@@ -126,7 +126,8 @@ impl Medidas {
             .iter()
             .fold(0.0, |m: f32, r| m.max(r.bottom()));
         // Sitio para «Ningún proyecto coincide».
-        alto.max(70.0)
+        // En ajustes, además, para que quepa el panel de preferencias.
+        alto.max(if self.ajustes { 140.0 } else { 70.0 })
     }
 
     /// Dónde va la tarjeta `i` de un grupo.

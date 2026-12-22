@@ -8,6 +8,7 @@ use eframe::egui::{
 use super::Accion;
 use super::medidas::Forma;
 use super::piezas::*;
+use super::tema::tema;
 use crate::App;
 
 /// Pinta los grupos y apunta lo que se ha pedido con el ratón.
@@ -26,8 +27,8 @@ pub(super) fn grupos(app: &mut App, ui: &mut egui::Ui, acciones: &mut Vec<Accion
             pintor.rect(
                 zona.shrink(1.0),
                 CornerRadius::same(10),
-                DESTINO,
-                Stroke::new(1.0, ACENTO),
+                tema().destino,
+                Stroke::new(1.0, tema().acento),
                 StrokeKind::Inside,
             );
             if !ui.input(|i| i.pointer.primary_down()) {
@@ -60,7 +61,7 @@ pub(super) fn grupos(app: &mut App, ui: &mut egui::Ui, acciones: &mut Vec<Accion
                     ui.scope_id().with(("borrar", g)),
                     pos2(fin, y),
                     rotulo,
-                    BOTON,
+                    tema().boton,
                     Color32::TRANSPARENT,
                     Color32::TRANSPARENT,
                 );
@@ -82,7 +83,7 @@ pub(super) fn grupos(app: &mut App, ui: &mut egui::Ui, acciones: &mut Vec<Accion
                     pintor.circle_filled(circulo.center(), 11.0, Color32::from_white_alpha(31));
                 }
                 pintor.circle_filled(circulo.center(), 6.5, color(&grupo.color));
-                pintor.circle_stroke(circulo.center(), 8.5, Stroke::new(1.0, BOTON));
+                pintor.circle_stroke(circulo.center(), 8.5, Stroke::new(1.0, tema().boton));
                 fin = circulo.left();
                 let resp = resp
                     .on_hover_cursor(egui::CursorIcon::PointingHand)
@@ -96,6 +97,18 @@ pub(super) fn grupos(app: &mut App, ui: &mut egui::Ui, acciones: &mut Vec<Accion
                 }
             }
         }
+
+        // Una línea del color de la etiqueta bajo la cabecera.
+        let linea = dentro.top() + CABECERA - 4.0;
+        pintor.hline(
+            dentro.left() + 4.0..=dentro.left() + ancho - 4.0,
+            if app.medidas.forma == Forma::Filas {
+                y + 14.0
+            } else {
+                linea
+            },
+            Stroke::new(1.0, color(&grupo.color).gamma_multiply(0.45)),
+        );
 
         let sitio = Rect::from_min_max(pos2(inicio, y - 10.0), pos2(fin - 4.0, y + 10.0));
         match (&mut app.editando, &grupo.id) {
@@ -116,7 +129,7 @@ pub(super) fn grupos(app: &mut App, ui: &mut egui::Ui, acciones: &mut Vec<Accion
                 pintor.hline(
                     sitio.x_range(),
                     sitio.bottom(),
-                    Stroke::new(1.0, BORDE_ENCIMA),
+                    Stroke::new(1.0, tema().borde_encima),
                 );
                 if edicion.pedir {
                     edicion.pedir = false;
@@ -136,14 +149,23 @@ pub(super) fn grupos(app: &mut App, ui: &mut egui::Ui, acciones: &mut Vec<Accion
                 }
             }
             _ => {
-                texto(
+                let usado = texto(
                     &pintor,
                     pos2(inicio, y),
                     Align2::LEFT_CENTER,
                     &grupo.nombre,
                     12.5,
-                    TEXTO,
+                    tema().texto,
                     sitio.width(),
+                );
+                texto(
+                    &pintor,
+                    pos2(inicio + usado + 7.0, y),
+                    Align2::LEFT_CENTER,
+                    &grupo.fichas.len().to_string(),
+                    11.0,
+                    tema().secundario,
+                    (sitio.width() - usado - 7.0).max(0.0),
                 );
                 if app.ajustes
                     && let Some(id) = &grupo.id
@@ -167,12 +189,32 @@ pub(super) fn grupos(app: &mut App, ui: &mut egui::Ui, acciones: &mut Vec<Accion
             };
             let resp = ui.interact(r, ui.scope_id().with((g, i)), sentido);
             let elegida = app.elegido == (g, i);
-            let (relleno, borde) = if elegida {
-                (TARJETA_ELEGIDA, ACENTO)
-            } else if resp.hovered() {
-                (TARJETA_ENCIMA, BORDE_ENCIMA)
+            resp.widget_info(|| {
+                egui::WidgetInfo::selected(
+                    egui::Role::Button,
+                    true,
+                    elegida,
+                    &ficha.proyecto.nombre,
+                )
+            });
+            let t = tema();
+            // Un oculto no se rellena: se distingue sin perder legibilidad.
+            let reposo = if ficha.oculto {
+                (t.fondo, t.raya)
+            } else if t.claro {
+                (t.tarjeta, t.raya)
             } else {
-                (TARJETA, TARJETA)
+                (t.tarjeta, t.tarjeta)
+            };
+            let id = ui.scope_id().with((g, i, "luz"));
+            let encima = ui.ctx().animate_bool_with_time(id, resp.hovered(), SUAVE);
+            let (relleno, borde) = if elegida {
+                (t.elegida, t.acento)
+            } else {
+                (
+                    reposo.0.lerp_to_gamma(t.tarjeta_encima, encima),
+                    reposo.1.lerp_to_gamma(t.borde_encima, encima),
+                )
             };
             pintor.rect(
                 r,
@@ -181,14 +223,12 @@ pub(super) fn grupos(app: &mut App, ui: &mut egui::Ui, acciones: &mut Vec<Accion
                 Stroke::new(1.0, borde),
                 StrokeKind::Inside,
             );
-
-            let apagar = |c: Color32| {
-                if ficha.oculto {
-                    c.gamma_multiply(0.45)
-                } else {
-                    c
-                }
+            let (tinta, menor) = if ficha.oculto {
+                (t.secundario, t.pildora)
+            } else {
+                (t.texto, t.secundario)
             };
+
             let mut derecha = r.right() - 10.0;
             if app.ajustes {
                 let rotulo = if ficha.oculto {
@@ -201,7 +241,7 @@ pub(super) fn grupos(app: &mut App, ui: &mut egui::Ui, acciones: &mut Vec<Accion
                     ui.scope_id().with(("ojo", g, i)),
                     pos2(r.right() - 5.0, r.center().y),
                     rotulo,
-                    BOTON,
+                    tema().boton,
                     Color32::TRANSPARENT,
                     Color32::TRANSPARENT,
                 );
@@ -218,7 +258,7 @@ pub(super) fn grupos(app: &mut App, ui: &mut egui::Ui, acciones: &mut Vec<Accion
                     Align2::RIGHT_CENTER,
                     &ficha.detalle,
                     11.0,
-                    apagar(SECUNDARIO),
+                    menor,
                     110.0_f32.min(libre * 0.4),
                 );
                 libre -= usado + 8.0;
@@ -229,7 +269,7 @@ pub(super) fn grupos(app: &mut App, ui: &mut egui::Ui, acciones: &mut Vec<Accion
                 Align2::LEFT_CENTER,
                 &ficha.proyecto.nombre,
                 13.5,
-                apagar(TEXTO),
+                tinta,
                 libre,
             );
 
@@ -276,8 +316,8 @@ pub(super) fn arrastre(app: &mut App, ctx: &egui::Context, ui: &egui::Ui) {
         ui.painter().rect(
             caja,
             CornerRadius::same(8),
-            TARJETA_ELEGIDA,
-            Stroke::new(1.0, ACENTO),
+            tema().elegida,
+            Stroke::new(1.0, tema().acento),
             StrokeKind::Inside,
         );
         texto(
@@ -286,7 +326,7 @@ pub(super) fn arrastre(app: &mut App, ctx: &egui::Context, ui: &egui::Ui) {
             Align2::CENTER_CENTER,
             nombre,
             13.0,
-            TEXTO,
+            tema().texto,
             caja.width(),
         );
         ctx.request_repaint();

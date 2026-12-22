@@ -3,14 +3,18 @@
 use std::time::Instant;
 
 use coderlauncher::datos::{self, Datos, Etiqueta};
-use coderlauncher::proyectos;
+use coderlauncher::proyectos::{self, Proyecto};
 use coderlauncher::vista::{self, Ficha, PALETA};
 use eframe::egui::{self, ViewportCommand};
 
-use crate::{App, Edicion, atajo, colocador, dibujo, editores, sistema, textos};
+use crate::{App, Aviso, Edicion, atajo, colocador, dibujo, editores, sistema, textos};
 
 impl App {
     pub fn mostrar(&mut self, ctx: &egui::Context) {
+        let delante = sistema::delante();
+        if delante != self.ventana {
+            self.previa = delante;
+        }
         self.punto = sistema::raton();
         self.movida = false;
         self.ajustes = false;
@@ -19,21 +23,37 @@ impl App {
         self.pedir_foco = true;
         self.tenia_foco = false;
         self.desde = Instant::now();
-        ctx.send_viewport_cmd(ViewportCommand::Visible(true));
+        // Se destapa cuando ya esté pintado lo nuevo.
+        self.destapar = true;
+        sistema::traer_delante(self.ventana);
+        ctx.send_viewport_cmd(ViewportCommand::Focus);
         ctx.request_repaint();
     }
 
+    /// Cierra la ventana y devuelve el foco a la que estaba delante.
     pub fn ocultar(&mut self, ctx: &egui::Context) {
+        let tenia_el_foco = sistema::esta_delante(self.ventana);
+        self.tapar(ctx);
+        if tenia_el_foco && !self.previa.is_null() {
+            sistema::traer_delante(self.previa);
+        }
+    }
+
+    /// Cierra sin mover el foco: al abrir un proyecto lo va a tomar el editor.
+    fn tapar(&mut self, ctx: &egui::Context) {
         self.terminar_nombre(true);
         self.visible = false;
         self.texto.clear();
         self.arrastrando = None;
         self.capturando = false;
-        ctx.send_viewport_cmd(ViewportCommand::Visible(false));
+        self.preferencias = false;
+        self.destapar = false;
+        sistema::tapar(self.ventana, true);
         ctx.request_repaint();
     }
 
-    /// Relee los datos y reescanea: se hace cada vez que se muestra.
+    /// Relee los datos, cada vez que se muestra, y reescanea por detrás: se enseña
+    /// al momento lo del último escaneo.
     pub fn recargar(&mut self) {
         self.datos = Datos::cargar(&self.carpeta);
         self.t = textos::elegir(&self.datos.config.idioma);
@@ -42,7 +62,7 @@ impl App {
         self.inicia = sistema::arranca_con_windows(sistema::ARRANQUE);
         self.capturando = false;
         self.atajo_en_uso = false;
-        self.proyectos = proyectos::escanear(&self.datos.config);
+        self.reescanear();
         for e in std::mem::take(&mut self.datos.errores) {
             self.anotar(&e);
         }
@@ -50,8 +70,58 @@ impl App {
         self.editando = None;
         self.por_borrar = None;
         self.eligiendo = None;
+        self.preferencias = false;
+        self.poner_tema();
         self.filtrar(None);
         self.medir();
+    }
+
+    fn reescanear(&mut self) {
+        if std::mem::replace(&mut self.escaneando, true) {
+            return;
+        }
+        let config = self.datos.config.clone();
+        let (envio, ctx) = (self.envio.clone(), self.ctx.clone());
+        std::thread::spawn(move || {
+            let _ = envio.send(Aviso::Proyectos(proyectos::escanear(&config)));
+            ctx.request_repaint();
+        });
+    }
+
+    /// Lo que ha encontrado el escaneo; solo repinta si ha cambiado algo.
+    pub fn llegan(&mut self, lista: Vec<Proyecto>) {
+        self.escaneando = false;
+        if lista == self.proyectos {
+            return;
+        }
+        let seguir = self.ficha().map(|f| f.proyecto.relativa.clone());
+        self.proyectos = lista;
+        self.filtrar(seguir.as_deref());
+        if self.visible {
+            self.medir();
+        }
+    }
+
+    fn poner_tema(&self) {
+        let config = &self.datos.config;
+        let tema = dibujo::Tema::de(
+            &config.tema,
+            &config.acento,
+            sistema::windows_claro(),
+            sistema::acento_de_windows(),
+        );
+        dibujo::usar(tema);
+        self.ctx.set_theme(if tema.claro {
+            egui::Theme::Light
+        } else {
+            egui::Theme::Dark
+        });
+    }
+
+    pub fn cambiar_tema(&mut self, tema: &str) {
+        self.datos.config.tema = tema.into();
+        self.comprobar(self.datos.guardar_config());
+        self.poner_tema();
     }
 
     pub fn anotar(&self, mensaje: &str) {
@@ -112,6 +182,7 @@ impl App {
     pub fn alternar_ajustes(&mut self) {
         self.terminar_nombre(true);
         self.ajustes = !self.ajustes;
+        self.preferencias = false;
         self.capturando = false;
         self.atajo_en_uso = false;
         if self.ajustes && self.datos.etiquetas.guia {
@@ -135,7 +206,7 @@ impl App {
         };
         // VS Code va a la pantalla donde esté el selector (se puede haber arrastrado).
         let area = sistema::monitor(sistema::centro(self.ventana)).0;
-        self.ocultar(ctx);
+        self.tapar(ctx);
         let config = &self.datos.config;
         let Some(editor) = editores::elegido(config, &self.editores) else {
             let aviso = self.t.sin_editor;

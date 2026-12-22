@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
-#[derive(Deserialize, Serialize, Debug)]
+#[derive(Deserialize, Serialize, Debug, Clone)]
 #[serde(default)]
 pub struct Config {
     pub raiz: PathBuf,
@@ -23,6 +23,10 @@ pub struct Config {
     pub idioma: String,
     /// Atajo global, como `Ctrl+Alt+Space`; vacío = ese mismo.
     pub atajo: String,
+    /// `dark`, `light` o vacío (el de Windows).
+    pub tema: String,
+    /// Color `#RRGGBB` de lo seleccionado; vacío = el de Windows.
+    pub acento: String,
     pub maximizar: bool,
 }
 
@@ -37,6 +41,8 @@ impl Default for Config {
             marcas: ["CLAUDE.md", "AGENTS.md", ".git"].map(String::from).into(),
             idioma: String::new(),
             atajo: String::new(),
+            tema: String::new(),
+            acento: String::new(),
             maximizar: true,
         }
     }

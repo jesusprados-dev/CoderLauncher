@@ -92,17 +92,21 @@ pub fn agrupar(proyectos: &[Proyecto], datos: &Datos, consulta: &str, ajustes: b
             Some(t) if nombre.contains(t) => 1,
             _ => 2,
         };
-        let detalle = if ajustes && p.padre.is_empty() {
+        // En ajustes, lo que cuelga de la raíz dice el nombre de la raíz.
+        let carpeta = if ajustes && p.padre.is_empty() {
             datos
                 .config
                 .raiz
                 .file_name()
                 .map(|n| n.to_string_lossy().into_owned())
                 .unwrap_or_default()
-        } else if !ajustes && normalizar(&p.padre) == normalizar(&grupo.nombre) {
-            String::new()
         } else {
             p.padre.clone()
+        };
+        let detalle = if normalizar(&carpeta) == normalizar(&grupo.nombre) {
+            String::new()
+        } else {
+            carpeta
         };
         let uso = datos.uso.get(&p.relativa).cloned().unwrap_or_default();
         grupo.fichas.push(Ficha {

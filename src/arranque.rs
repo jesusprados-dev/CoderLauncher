@@ -68,18 +68,21 @@ pub fn crear(
         return Err("no es una ventana de Windows".into());
     };
     let ventana = manija.hwnd.get() as HWND;
+    // Tapada desde el principio: se destapa al mostrarla y ya no se oculta nunca.
+    let previa = sistema::delante();
+    sistema::tapar(ventana, true);
     // Sin la sombra de Windows, que deja una línea arriba: la sombra la pinta la ventana.
     if let Some(w) = cc.winit_window() {
         w.set_undecorated_shadow(false);
     }
     tipografia(&cc.egui_ctx);
-    cc.egui_ctx.set_theme(egui::Theme::Dark);
 
     // Todo lo de fuera (atajo, bandeja, segunda instancia) llega por este canal
     // y despierta a egui, aunque la ventana esté oculta.
     let (envio, avisos) = channel();
     let avisar = {
         let ctx = cc.egui_ctx.clone();
+        let envio = envio.clone();
         move |aviso| {
             let _ = envio.send(aviso);
             ctx.request_repaint();
@@ -147,6 +150,12 @@ pub fn crear(
     let mut app = App {
         ventana,
         avisos,
+        envio,
+        ctx: cc.egui_ctx.clone(),
+        previa,
+        destapar: !silencioso,
+        escaneando: false,
+        preferencias: false,
         visible: !silencioso,
         pedir_foco: !silencioso,
         tenia_foco: false,
@@ -176,6 +185,8 @@ pub fn crear(
         inicia: false,
         bandeja,
     };
+    app.datos = Datos::cargar(&app.carpeta);
+    app.proyectos = coderlauncher::proyectos::escanear(&app.datos.config);
     app.recargar();
     Ok(app)
 }

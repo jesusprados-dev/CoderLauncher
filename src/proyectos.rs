@@ -5,7 +5,7 @@ use std::path::PathBuf;
 
 use crate::datos::Config;
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Proyecto {
     pub nombre: String,
     pub ruta: PathBuf,
@@ -14,6 +14,10 @@ pub struct Proyecto {
     /// Carpeta que lo contiene; vacía si cuelga de la raíz.
     pub padre: String,
 }
+
+/// Carpetas de dependencias y de compilación: nunca hay proyectos propios dentro
+/// y suelen ser enormes. Si una tiene marca, cuenta como proyecto igualmente.
+const SIN_PROYECTOS: [&str; 5] = ["node_modules", "target", "vendor", "venv", "__pycache__"];
 
 pub fn escanear(config: &Config) -> Vec<Proyecto> {
     let mut lista = Vec::new();
@@ -45,7 +49,9 @@ pub fn escanear(config: &Config) -> Vec<Proyecto> {
                     relativa,
                     padre: partes.last().cloned().unwrap_or_default(),
                 });
-            } else if suyas.len() < config.profundidad {
+            } else if suyas.len() < config.profundidad
+                && !SIN_PROYECTOS.contains(&nombre_de(&suyas))
+            {
                 pila.push((ruta, suyas));
             }
         }
@@ -53,9 +59,30 @@ pub fn escanear(config: &Config) -> Vec<Proyecto> {
     lista
 }
 
+fn nombre_de(partes: &[String]) -> &str {
+    partes.last().map_or("", String::as_str)
+}
+
 #[cfg(test)]
 mod pruebas {
     use super::*;
+
+    #[test]
+    fn no_entra_en_carpetas_de_dependencias() {
+        let raiz = std::env::temp_dir().join(format!("cl-deps-{}", std::process::id()));
+        for d in ["node_modules/paquete", "src/target/x", "vendor"] {
+            std::fs::create_dir_all(raiz.join(d)).unwrap();
+            std::fs::write(raiz.join(d).join("CLAUDE.md"), "").unwrap();
+        }
+        let config = Config {
+            raiz: raiz.clone(),
+            ..Config::default()
+        };
+        // `vendor` tiene marca propia: es un proyecto.
+        let hallados: Vec<_> = escanear(&config).into_iter().map(|p| p.nombre).collect();
+        assert_eq!(hallados, ["vendor"]);
+        std::fs::remove_dir_all(&raiz).unwrap();
+    }
 
     #[test]
     fn vale_cualquiera_de_las_marcas() {
