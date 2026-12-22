@@ -1,0 +1,77 @@
+<p align="center"><img src="recursos/icono.png" width="96" alt=""></p>
+
+<h1 align="center">CoderLauncher</h1>
+
+<p align="center"><b>All your coding projects, one shortcut away.</b><br>
+A small, fast project picker for Windows: press Ctrl+Alt+Space, click, and your editor opens.</p>
+
+<p align="center"><a href="README.es.md">Leer en español</a></p>
+
+![The launcher with projects grouped in three labels](docs/launcher.png)
+
+## Why
+
+If you jump between many projects, finding the folder is the slow part. CoderLauncher finds them for you, groups them by your own colour labels and opens them maximised on the screen you are using.
+
+- **No setup.** Point it at a folder. A project is the first folder with a `CLAUDE.md`, an `AGENTS.md` or a `.git`.
+- **Made for the mouse and the keyboard.** Click a card, or type and press Enter.
+- **Your labels, your colours.** Create them by hand, or from your folders in one click, then drag projects around.
+- **Columns or rows**, and you can hide what you do not need.
+- **Stays out of the way.** It lives in the tray and closes when you click elsewhere.
+- **Light.** A single executable of about 7 MB, written in Rust. No account, no telemetry, no network.
+
+![Settings, with the colour palette open](docs/settings.png)
+
+## Editors
+
+VS Code is tested. Cursor, Windsurf and VSCodium are detected but not yet tested; with more than one installed you can switch in the settings.
+
+## Install
+
+There is no packaged release yet, so you build it. You need Windows, [Rust](https://rustup.rs) and the Visual Studio Build Tools with the "Desktop development with C++" workload. It has been built and used on Windows 11.
+
+```powershell
+git clone https://github.com/jesusprados-dev/CoderLauncher.git
+cd CoderLauncher
+cargo build --release
+```
+
+Copy `target\release\coderlauncher.exe` wherever you like and run it. The first time it asks for the folder that holds your projects. Turn on **Start with Windows** in the settings (the gear icon).
+
+## Use
+
+| Action | How |
+|---|---|
+| Show or hide | Ctrl+Alt+Space (can be changed in the settings) |
+| Search | Just type |
+| Move | Arrow keys |
+| Open | Click, or Enter |
+| Close | Esc, or click elsewhere |
+| Change a project's label | In settings, drag it, or Ctrl+arrows |
+| Quit | Right-click the tray icon |
+
+## Configuration
+
+Settings and data live in `%APPDATA%\CoderLauncher\`. Most things are changed from the window; `config.json` holds the rest and is read every time the launcher is shown.
+
+| Key | Meaning | Default |
+|---|---|---|
+| `raiz` | Folder that is scanned | asked on first run |
+| `excluir` | Paths to skip, relative to `raiz` | `[]` |
+| `profundidad` | How many levels deep to look | `4` |
+| `marcas` | What makes a folder a project | `["CLAUDE.md", "AGENTS.md", ".git"]` |
+| `editor` | `vscode`, `cursor`, `windsurf` or `vscodium` | first one found |
+| `codigo` | Full path to an editor executable | auto |
+| `idioma` | `en` or `es` | Windows language |
+| `atajo` | Global shortcut | `Ctrl+Alt+Space` |
+| `maximizar` | Open the editor maximised on the current screen | `true` |
+
+The key names are in Spanish, the language this project started in.
+
+## Uninstall
+
+Turn off **Start with Windows**, quit from the tray, then delete the executable and `%APPDATA%\CoderLauncher\`. Your projects are never modified.
+
+## License
+
+[MIT](LICENSE). Not affiliated with Anthropic, Microsoft or any editor vendor.
