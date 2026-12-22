@@ -9,6 +9,8 @@ A small, fast project picker for Windows: press Ctrl+Alt+Space, click, and your 
 
 ![The launcher with projects grouped in three labels](docs/launcher.png)
 
+![Demo: Ctrl+Alt+Space, type a few letters, Enter, and the project opens](docs/demo.gif)
+
 ## Why
 
 If you jump between many projects, finding the folder is the slow part. CoderLauncher finds them for you, groups them by your own colour labels and opens them maximised on the screen you are using.

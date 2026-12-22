@@ -9,6 +9,8 @@ Un selector de proyectos pequeño y rápido para Windows: Ctrl+Alt+Espacio, un c
 
 ![El selector con los proyectos agrupados en tres etiquetas](docs/launcher.png)
 
+![Demo: Ctrl+Alt+Espacio, unas letras, Intro, y se abre el proyecto](docs/demo.gif)
+
 ## Para qué
 
 Si saltas entre muchos proyectos, lo lento es encontrar la carpeta. CoderLauncher los encuentra, los agrupa con tus etiquetas de colores y los abre maximizados en la pantalla que estás usando.
